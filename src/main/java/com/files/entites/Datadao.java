@@ -1,216 +1,225 @@
 package com.files.entites;
 
+import com.files.config.DBConnection;
+import com.files.service.PasswordService;
+
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Datadao 
-{
-	Connection con;
-	PreparedStatement ps;
-	ResultSet rs;
-	
-	public Datadao()
-	{
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-			System.out.println("Driver Found....");
-			
-			con=DriverManager.getConnection("jdbc:mysql://localhost:3306/Tour","root","12345678");
-			System.out.println("Connection Created");
-		} catch (ClassNotFoundException | SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
-	public Data checklogin(String email,String password)
-	{
-		Data da=null;
-		try {
-			ps=con.prepareStatement("select * from Tourdata where email=? and password=?");
-			ps.setString(1, email);
-			ps.setString(2, password);
-			
-			rs=ps.executeQuery();
-			
-			if(rs.next())
-			{
-				da=new Data();
-				da.setName(rs.getString(1));
-				da.setEmail(rs.getString(2));
-				da.setPassword(rs.getString(3));
-				da.setPhone(rs.getLong(4));
-				da.setAddress(rs.getString(5));
-				da.setImageFileName(rs.getString(6));
-			}
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return da;
-		
-	}
-	
-	public  Data  searchUser(String email)
-	{
-		Data da=null;
-		try {
-			ps=con.prepareStatement("select * from Tourdata where email=?");
-			ps.setString(1, email);
-			rs=ps.executeQuery();
-			
-			if(rs.next())
-			{
-				da = new Data();
-				da.setName(rs.getString("Name"));
-				da.setEmail(rs.getString("Email"));
-				da.setAddress(rs.getString("Address"));
-				da.setPassword(rs.getString("Password"));
-				da.setPhone(rs.getLong("Phone"));
+public class Datadao {
 
-			}
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return da;
-	}
-	
-	public Integer insertRecord(Data da) 
-	{	
-		int status=0;
-		try {
-			ps=con.prepareStatement("insert into Tourdata values(?,?,?,?,?,?)");
-			ps.setString(1, da.getName());
-			ps.setString(2, da.getEmail());
-			ps.setString(3, da.getPassword());
-			ps.setLong(4, da.getPhone());
-			ps.setString(5, da.getAddress());
-			ps.setString(6, da.getImageFileName());
-			status=ps.executeUpdate();
-			
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		
-		return status;
-	}
-	
-	public int DeleteUser(String email)
-	{
-		int row=0;
-		try {
-			ps=con.prepareStatement("delete from Tourdata where email=?");
-			ps.setString(1, email);
-			row=ps.executeUpdate();
-			
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		
-		return row;
-	}
-	
-	public int updaterecord(Data da)
-	{
-		int status=0;
-		try {
-			ps=con.prepareStatement("update Tourdata set name=?,password=?,phone=?,address=? where email=?");
-			ps.setString(5, da.getEmail());
-			ps.setString(1, da.getName());
-			ps.setString(2, da.getPassword());
-			ps.setLong(3, da.getPhone());
-			ps.setString(4, da.getAddress());
-			
-			status=ps.executeUpdate();
-			
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return status;
-	}
-	
-	public List<Data> getRecords(int start , int total)
-	{
-		List<Data> users=new ArrayList<>();
-		try {
-			ps=con.prepareStatement("select * from Tourdata limit ?,?");
-			ps.setInt(1, start);
-			ps.setInt(2, total);
-			
-			rs=ps.executeQuery();
-			while(rs.next())
-			{
-				Data da = new Data();
-				da.setName(rs.getString("name"));
-				da.setEmail(rs.getString("email"));
-				da.setPassword(rs.getString("password"));
-				da.setPhone(rs.getLong("phone"));
-				da.setAddress(rs.getString("address"));
-				users.add(da);
-			}
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		 return users;
-	}
-	
-	public int countRecords()
-	{
-		int count =0;
-		
-		try {
-			ps=con.prepareStatement("select count(email) from Tourdata ");
-			
-			rs=ps.executeQuery();
-			if(rs.next())
-			{
-				count=rs.getInt(1);
-			}
-			
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return count;
-	}
-	
-	public  int  UpdatePass(String pass,String email)
-	{
-		int status=0;
-		try {
-			ps=con.prepareStatement("update Tourdata set password=? where email=?");
-			ps.setString(1, pass);
-			ps.setString(2, email);
-			status=ps.executeUpdate();
-			
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return status;
-	}
-	public int UploadImage(String email,String imageFileName)
-	{
-		int status=0;
-		try {
-			ps=con.prepareStatement("update Tourdata set imageFileName=? where email=?");
-			ps.setString(1, imageFileName);
-			ps.setString(2, email);
+    private Data mapUser(ResultSet rs) throws SQLException {
+        Data user = new Data();
 
-			status=ps.executeUpdate();
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return status;
-	}
+        user.setName(rs.getString("Name"));
+        user.setEmail(rs.getString("Email"));
+        user.setPhone(rs.getLong("Phone"));
+        user.setAddress(rs.getString("Address"));
+        user.setImageFileName(rs.getString("imageFileName"));
+        user.setRole(rs.getString("role"));
+
+        return user;
+    }
+
+    public Data checklogin(String email, String password) {
+
+        String sql = "SELECT Name, Email, Password, Phone, Address, imageFileName, role FROM Tourdata WHERE Email=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next() && PasswordService.verifyPassword(
+                        password, rs.getString("Password"))) {
+
+                    return mapUser(rs);
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return null;
+    }
+
+    public Data searchUser(String email) {
+
+        String sql = "SELECT Name, Email, Phone, Address, "
+                   + "imageFileName, role FROM Tourdata WHERE Email=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapUser(rs);
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return null;
+    }
+
+    public Integer insertRecord(Data da) {
+
+        String sql = "INSERT INTO Tourdata "
+                   + "(Name, Email, Password, Phone, Address, "
+                   + "imageFileName) VALUES (?,?,?,?,?,?)";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, da.getName());
+            ps.setString(2, da.getEmail());
+            ps.setString(3,
+                PasswordService.hashPassword(da.getPassword()));
+            ps.setLong(4, da.getPhone());
+            ps.setString(5, da.getAddress());
+            ps.setString(6, da.getImageFileName());
+
+            return ps.executeUpdate();
+
+        } catch (SQLException | IllegalArgumentException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    public int DeleteUser(String email) {
+
+        String sql = "DELETE FROM Tourdata WHERE Email=? AND role='USER'";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+            return ps.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    public int updaterecord(Data da) {
+
+        String sql = "UPDATE Tourdata SET Name=?, Phone=?, "
+                   + "Address=? WHERE Email=? AND role='USER'";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, da.getName());
+            ps.setLong(2, da.getPhone());
+            ps.setString(3, da.getAddress());
+            ps.setString(4, da.getEmail());
+
+            return ps.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    public List<Data> getRecords(int start, int total) {
+
+        List<Data> users = new ArrayList<>();
+
+        String sql = "SELECT Name, Email, Phone, Address, "
+                   + "imageFileName, role FROM Tourdata "
+                   + "ORDER BY Email LIMIT ?,?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, start);
+            ps.setInt(2, total);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    users.add(mapUser(rs));
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return users;
+    }
+
+    public int countRecords() {
+
+        String sql = "SELECT COUNT(*) FROM Tourdata";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    public int UpdatePass(String pass, String email) {
+
+        String sql = "UPDATE Tourdata SET Password=? WHERE Email=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, PasswordService.hashPassword(pass));
+            ps.setString(2, email);
+
+            return ps.executeUpdate();
+
+        } catch (SQLException | IllegalArgumentException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    public int UploadImage(String email, String imageFileName) {
+
+        String sql = "UPDATE Tourdata SET imageFileName=? WHERE Email=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, imageFileName);
+            ps.setString(2, email);
+
+            return ps.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
 }

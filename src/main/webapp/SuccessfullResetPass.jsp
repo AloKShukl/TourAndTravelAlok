@@ -1,135 +1,50 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
-    pageEncoding="UTF-8"%>
-    <%@page import="com.files.entites.Datadao"%>
-    <%@page import="com.files.entites.Data"%>
-    <jsp:useBean id="user" class="com.files.entites.Data"/>
-	<jsp:setProperty property="*" name="user"/>
+<%@ page contentType="text/html;charset=UTF-8" %>
+<%
+    response.setHeader("Cache-Control", "no-store");
+
+    if (!Boolean.TRUE.equals(
+            request.getAttribute("RESET_SUCCESS"))) {
+
+        response.sendRedirect(
+            request.getContextPath() + "/Forget.jsp");
+        return;
+    }
+%>
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
-<title>Insert title here</title>
- <style>
-        :root {
-            --orange: #ffa500;
-        }
-
-        * {
-            font-family: 'Nunito', sans-serif;
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            text-transform: capitalize;
-            outline: none;
-            border: none;
-            text-decoration: none;
-            transition: all .2s linear;
-        }
-
-        html {
-            font-size: 62.5%;
-            overflow-x: hidden;
-            scroll-padding-top: 6rem;
-            scroll-behavior: smooth;
-        }
-
-        .container {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            height: 100vh;
-            width: 100%;
-            background-color: #333;
-        }
-
-        .container>h1 {
-            font-size: -webkit-xxx-large;
-            color: var(--orange);
+    <title>Password Reset Successful</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
             text-align: center;
+            padding: 80px 20px;
         }
-
-        .container>h2 {
-            font-size: xx-large;
-            color: var(--orange);
-
+        .container {
+            background: white;
+            max-width: 500px;
+            margin: auto;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px #0002;
         }
-
-        .container>p>a {
-            text-decoration: none;
-            font-size: 2rem;
+        h1 { color: #e67e22; }
+        a {
+            display: inline-block;
+            background: #e67e22;
             color: white;
-        }
-
-        .container>p{
-            font-size: 2rem;
-            color: #ffa500;
-        }
-
-        .container>p>a:hover {
-            text-decoration: underline;
-            color: blue;
-        }
-
-        @media (max-width:768px) {
-            .container>h1 {
-                font-size: 2rem;
-                
-            }
-            .container>p{
-                font-size: 1rem;
-            }
-            .container>p>a {
-                font-size: 1rem;
-            }
-        }
-
-        @media (max-width:450px) {
-            .container>h1 {
-                font-size: 1.5rem;
-                color: var(--orange);
-            }
-
-            .container>p>a {
-                font-size: .9rem;
-            }
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 6px;
         }
     </style>
 </head>
 <body>
-
-<%
-	String otp=request.getParameter("otp");
-	String myotp=request.getParameter("myotp");
-	String upass=request.getParameter("upass");
-	String email=request.getParameter("email");
-	Datadao dao= new Datadao();
-	if(otp.equals(myotp))
-	{
-		int status=dao.UpdatePass(upass,email);
-		if(status==1)
-		{
-%>
-	 <div class="container">
-        <h1 class="heading"> Password Changed Successfully </h1> <br>
-        <h1 class="heading"> Login With your new password </h1> <br>
-        <p>for Login Page : <a href="Index.jsp">Click Here </a></p>
+    <div class="container">
+        <h1>Password Changed Successfully</h1>
+        <p>You can now login with your new password.</p>
+        <a href="Index.jsp">Go to Login</a>
     </div>
-<%
-		}
-		else
-		{
-%>
-		<p> Failed to Change Password!</p>
-<%			
-		}
-	}
-	else
-	{
-%>
-	<p>Wrong OTP!</p>
-<%		
-	}
-%>
 </body>
 </html>

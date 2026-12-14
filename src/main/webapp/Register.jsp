@@ -50,7 +50,7 @@
             align-items: center;
             height: 100vh;
             /* width: 100%; */
-            
+
         }
         .imgbox{
             /* height: 90vh; */
@@ -71,7 +71,7 @@
             flex-wrap: wrap;
             gap: 1.5rem;
             align-items: center;
-            
+
         }
         .container form{
             padding: 2rem;
@@ -116,7 +116,7 @@
         .container form textarea{
             height: 10rem;
             width: 100%;
-            
+
         }
         }
         @media (max-width:500px){
@@ -129,7 +129,7 @@
                 width: 100%;
             }
         }
-      
+
     </style>
 </head>
 <body>
@@ -137,7 +137,7 @@
         <div class="imgbox">
             <img src="./Images/registerimg.jpg" alt="">
         </div>
-            <form action="OTPverify.jsp">
+            <form action="OTPverify.jsp" method="post">
                 <div class="inputbox">
                     <input type="text" name="name" id="" placeholder="Name">
                     <input type="email" name="email" id="" placeholder="Email address">

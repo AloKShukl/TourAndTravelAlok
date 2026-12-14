@@ -13,8 +13,8 @@ import com.files.entites.Datadao;
  * Servlet implementation class UpdateUserbyAdminServlet
  */
 public class UpdateUserbyAdminServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;
-       
+    private static final long serialVersionUID = 1L;
+
     /**
      * @see HttpServlet#HttpServlet()
      */
@@ -23,27 +23,27 @@ public class UpdateUserbyAdminServlet extends HttpServlet {
         // TODO Auto-generated constructor stub
     }
 
-	/**
-	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
-	 */
-	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException 
-	{
-		String email=request.getParameter("email");
-		
-		Datadao dao = new Datadao();
-		Data user = dao.searchUser(email);
-		
-		if(user!=null) {
-			request.setAttribute("name", user.getName());
-			request.setAttribute("email", user.getEmail());
-			request.setAttribute("phone", user.getPhone());
-			request.setAttribute("address", user.getAddress());
-			request.setAttribute("pass", user.getPassword());
-			request.getRequestDispatcher("UpdateUserByAdmin.jsp").forward(request, response);
-		}
-		else {
-			response.sendRedirect("wrong.jsp");
-		}
-	}
+    /**
+     * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
+     */
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException
+    {
+        String email=request.getParameter("email");
+
+        Datadao dao = new Datadao();
+        Data user = dao.searchUser(email);
+
+        if(user!=null) {
+            request.setAttribute("name", user.getName());
+            request.setAttribute("email", user.getEmail());
+            request.setAttribute("phone", user.getPhone());
+            request.setAttribute("address", user.getAddress());
+
+            request.getRequestDispatcher("UpdateUserByAdmin.jsp").forward(request, response);
+        }
+        else {
+            response.sendRedirect("wrong.jsp");
+        }
+    }
 
 }

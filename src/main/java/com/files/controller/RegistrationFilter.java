@@ -1,145 +1,127 @@
 package com.files.controller;
 
+import com.files.entites.Data;
+import com.files.service.EmailService;
+import com.files.service.OtpService;
+
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Properties;
-import java.util.Random;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
-import javax.mail.Authenticator;
-import javax.mail.Message;
-import javax.mail.MessagingException;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
-import javax.servlet.Filter;
 import javax.servlet.FilterChain;
-import javax.servlet.FilterConfig;
 import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpFilter;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-/**
- * Servlet Filter implementation class RegistrationFilter
- */
-public class RegistrationFilter extends HttpFilter implements Filter {
-       
-    /**
-     * @see HttpFilter#HttpFilter()
-     */
-    public RegistrationFilter() {
-        super();
-        // TODO Auto-generated constructor stub
+public class RegistrationFilter extends HttpFilter {
+
+    @Override
+    protected void doFilter(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain chain)
+            throws IOException, ServletException {
+
+        response.setHeader("Cache-Control", "no-store");
+
+        if (!"POST".equalsIgnoreCase(request.getMethod())) {
+            response.sendRedirect(
+                request.getContextPath() + "/Register.jsp");
+            return;
+        }
+
+        request.setCharacterEncoding("UTF-8");
+
+        String name = request.getParameter("name");
+        String email = request.getParameter("email");
+        String phone = request.getParameter("phone");
+        String address = request.getParameter("address");
+        String pass = request.getParameter("pass");
+        String pass1 = request.getParameter("pass1");
+
+        if (name == null || name.isBlank()
+                || name.length() > 100
+                || email == null || email.length() > 150
+                || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+                || phone == null
+                || !phone.matches("[0-9]{10}")
+                || address == null || address.isBlank()
+                || address.length() > 255
+                || pass == null || pass.length() < 8
+                || pass.getBytes(StandardCharsets.UTF_8).length > 72
+                || pass.indexOf('\0') >= 0
+                || !pass.equals(pass1)) {
+
+            response.sendError(400,
+                "Invalid registration details.");
+            return;
+        }
+
+        email = email.trim().toLowerCase(Locale.ROOT);
+
+        HttpSession session = request.getSession(true);
+
+        synchronized (session) {
+
+            Long lastSent = (Long) session.getAttribute(
+                "REGISTRATION_LAST_SENT");
+
+            long now = System.currentTimeMillis();
+
+            if (lastSent != null && now - lastSent < 60000) {
+                response.sendError(429,
+                    "Please wait 60 seconds before requesting another OTP.");
+                return;
+            }
+
+            session.setAttribute("REGISTRATION_LAST_SENT", now);
+
+            Data user = new Data();
+
+            user.setName(name.trim());
+            user.setEmail(email);
+            user.setPhone(Long.parseLong(phone));
+            user.setAddress(address.trim());
+            user.setPassword(pass);
+
+            String otp = OtpService.generateOtp(
+                session, "REGISTER", email);
+
+            try {
+
+                EmailService.sendEmail(
+                    email,
+                    "Tour and Travel - Registration OTP",
+                    "Your registration OTP is: " + otp
+                    + "\nThis OTP is valid for 5 minutes."
+                    + "\nDo not share this OTP with anyone."
+                );
+
+                session.setAttribute(
+                    "PENDING_REGISTRATION", user);
+
+                session.setAttribute(
+                    "REGISTRATION_EXPIRY", now + 300000L);
+
+            } catch (IOException e) {
+
+                OtpService.clearOtp(session, "REGISTER");
+
+                session.removeAttribute(
+                    "PENDING_REGISTRATION");
+
+                session.removeAttribute(
+                    "REGISTRATION_EXPIRY");
+
+                response.sendError(503,
+                    "Unable to send OTP. Please try again later.");
+
+                return;
+            }
+        }
+
+        chain.doFilter(request, response);
     }
-
-	/**
-	 * @see Filter#destroy()
-	 */
-	public void destroy() {
-		// TODO Auto-generated method stub
-	}
-
-	/**
-	 * @see Filter#doFilter(ServletRequest, ServletResponse, FilterChain)
-	 */
-	public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
-		
-		{
-			PrintWriter pw=response.getWriter();
-			response.setContentType("text/plain");
-			
-			Enumeration<String> parameterNames= request.getParameterNames();
-			
-			Map<String, String> list= new HashMap<String,String>();
-			
-			while(parameterNames.hasMoreElements())
-			{
-				String paramName= parameterNames.nextElement();
-//				pw.write(paramName);
-//				pw.write("n");
-//				
-//				String[] paramValues = request.getParameterValues(paramName);
-				list.put(paramName, request.getParameter(paramName));
-				
-//				for(int i=0;i< paramValues.length;i++)
-//				{
-//					String paramValue = paramValues[i];
-//					pw.write("t" +paramValue);
-//					pw.write("n");
-//				}
-			}
-			request.setAttribute("alist", list);
-			
-			
-			String from="aloksh00143@gmail.com";
-			String to=request.getParameter("email");
-			String sub="OTP for Registration";
-			String otp=generateOTP();
-			String msg="Use this Otp for Registration : "+otp;
-			
-			Properties prop=System.getProperties();
-			
-			prop.put("mail.smtp.host", "smtp.gmail.com");
-			prop.put("mail.smtp.port", "465");
-			prop.put("mail.smtp.ssl.enable", "true");
-			prop.put("mail.smtp.auth", "true");
-			
-			Session session=Session.getInstance(prop,new Authenticator() 
-			{
-				@Override
-				protected PasswordAuthentication getPasswordAuthentication() 
-				{	
-					return new PasswordAuthentication("aloksh00143@gmail.com", "hwjdendmaxpyelzu");
-				}
-			});
-			
-			session.setDebug(true);
-
-			MimeMessage mm=new MimeMessage(session);
-			try {
-			mm.setFrom(from);
-			mm.addRecipient(Message.RecipientType.TO, new InternetAddress(to));
-			mm.setSubject(sub);
-			mm.setText(msg);
-			
-			Transport.send(mm);
-			System.out.println("otp sent");
-			
-			pw.print("OTP sent Successfully!");
-			request.setAttribute("otp", otp);
-			System.out.println(otp);
-			chain.doFilter(request, response);
-			}
-			catch(MessagingException me)
-			{
-				me.printStackTrace();
-			}
-		}
-	}
-			
-		/**
-		 * @see Filter#init(FilterConfig)
-		 */
-		public void init(FilterConfig fConfig) throws ServletException {
-			// TODO Auto-generated method stub
-		}
-		
-		private String generateOTP()
-		{
-			int len=4;
-			String numbers="0123456789";
-			Random random=new Random();
-			char[] otp=new char[len];
-			for(int i=0;i<len;i++)
-			{
-				otp[i]=numbers.charAt(random.nextInt(numbers.length()));
-			}
-			return String.valueOf(otp);
-		}
-
 }

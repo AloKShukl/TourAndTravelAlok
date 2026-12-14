@@ -1,82 +1,92 @@
 package com.files.controller;
 
+import com.files.service.EmailService;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Properties;
 
-import javax.mail.Authenticator;
-import javax.mail.Message.RecipientType;
-import javax.mail.MessagingException;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-/**
- * Servlet implementation class SendMailServlet
- */
 public class SendMailServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public SendMailServlet() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
 
-	/**
-	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-	 */
-	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException 
-	{
-		response.setContentType("text/html");
-		PrintWriter pw= response.getWriter();
-		
-		String from="aloksh00143@gmail.com";
-		String to=request.getParameter("to");
-		String sub=request.getParameter("subject");
-		String msg=request.getParameter("message");
-		
-		Properties properties=System.getProperties();
-		
-		properties.put("mail.smtp.host","smtp.gmail.com");
-		properties.put("mail.smtp.port","465");
-		properties.put("mail.smtp.ssl.enable","true");
-		properties.put("mail.smtp.auth","true");
-		
-		Session session=Session.getInstance(properties,new Authenticator() 
-		{
-			@Override
-			protected PasswordAuthentication getPasswordAuthentication() 
-			{	
-				return new PasswordAuthentication("aloksh00143@gmail.com", "hwjdendmaxpyelzu");
-			}
-		});
-		
-		MimeMessage mm=new MimeMessage(session);
-		
-		try {
-		mm.setFrom(from);
-		mm.setRecipient(RecipientType.TO, new InternetAddress(to));
-		mm.setSubject(sub);
-		mm.setText(msg);
-		
-		Transport.send(mm);
-		System.out.println("Mail Sent");
-		
-		pw.print("Mail Sent Successfully!");
-		}
-		catch(MessagingException me)
-		{
-			me.printStackTrace();
-		}
-	}
-	
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+
+        request.setCharacterEncoding("UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null ||
+            session.getAttribute("AUTH_EMAIL") == null ||
+            !"ADMIN".equals(session.getAttribute("AUTH_ROLE"))) {
+
+            response.sendError(403, "Admin access required.");
+            return;
+        }
+
+        String token =
+            (String) session.getAttribute("CSRF_TOKEN");
+
+        if (token == null ||
+            !token.equals(request.getParameter("csrfToken"))) {
+
+            response.sendError(403, "Invalid CSRF token.");
+            return;
+        }
+
+        String to = request.getParameter("to");
+        String subject = request.getParameter("subject");
+        String message = request.getParameter("message");
+
+        if (to == null || to.length() > 150 ||
+            !to.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") ||
+            subject == null || subject.isBlank() ||
+            subject.length() > 150 ||
+            message == null || message.isBlank() ||
+            message.length() > 5000) {
+
+            response.sendError(400, "Invalid email details.");
+            return;
+        }
+
+        synchronized (session) {
+
+            Long lastSent =
+                (Long) session.getAttribute("ADMIN_MAIL_LAST_SENT");
+
+            long now = System.currentTimeMillis();
+
+            if (lastSent != null && now - lastSent < 30000) {
+                response.sendError(429,
+                    "Please wait 30 seconds before sending again.");
+                return;
+            }
+
+            session.setAttribute("ADMIN_MAIL_LAST_SENT", now);
+        }
+
+        try {
+
+            EmailService.sendEmail(to, subject, message);
+
+            response.setContentType("text/html;charset=UTF-8");
+
+            response.getWriter().println(
+                "<h2>Email submitted successfully!</h2>" +
+                "<a href='AdminProfile.jsp?Page=1'>Back to Dashboard</a>"
+            );
+
+        } catch (IOException e) {
+
+            response.sendError(503,
+                "Unable to send email. Please try again later.");
+        }
+    }
 }

@@ -1,3 +1,24 @@
+<%!
+    private String escapeHtml(Object value) {
+        if (value == null) return "";
+        return value.toString()
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
+    }
+%>
+<%!
+    private int safePage(String value) {
+        try {
+            return Math.max(1,
+                Math.min(10000, Integer.parseInt(value)));
+        } catch (Exception e) {
+            return 1;
+        }
+    }
+%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@page import="com.files.entites.BookDataDao"%>
@@ -6,7 +27,7 @@
 <%@page import="com.files.entites.Datadao"%>
 <%@page import="java.util.List" %>
 <%@ page errorPage="InvalidAccess.jsp" %>
-  
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -217,7 +238,7 @@
         .updateuser.active {
             top: 0;
         }
-		.Searchuser {
+        .Searchuser {
             position: fixed;
             top: -120%;
             left: 0;
@@ -284,7 +305,7 @@
         .updateuser #form-close3:hover {
             color: var(--orange);
         }
-        
+
          .Searchuser #form-close4 {
             position: absolute;
             top: 2rem;
@@ -426,12 +447,12 @@
             }
 
             .SeeUser .Tabledata>td {
-            	padding:0rem;
+                padding:0rem;
                 color: var(--orange);
                 font-size:1rem;
             }
             .SeeUser .Tabledata td>a {
-            	font-size:1rem;
+                font-size:1rem;
             }
         }
 
@@ -444,31 +465,38 @@
                 font-size: 1.5rem;
             }
             .container1{
-            	width:100%;
+                width:100%;
             }
         }
         @media (max-width:575px){
-        	.SeeUser .TableHead th{
+            .SeeUser .TableHead th{
                 font-size: 1rem;
                 padding: 1rem
             }
 
             .SeeUser .Tabledata>td {
-            	padding:rem;
+                padding:rem;
                 color: var(--orange);
                 font-size:1rem;
             }
             .SeeUser .Tabledata td>a {
-            	font-size:.5rem;
+                font-size:.5rem;
             }
         }
     </style>
 </head>
 
 <body>
-    <% String Adminname=request.getParameter("inemail"); if(Adminname.isBlank()) { } else { %>
+    <% String Adminname=(String)session.getAttribute("AUTH_EMAIL"); if(Adminname == null || Adminname.isBlank()) { } else { %>
         <div class="container">
             <div class="box">
+<form action="LogoutServlet" method="post">
+    <input type="hidden" name="csrfToken"
+           value="<%=escapeHtml(session.getAttribute("CSRF_TOKEN"))%>">
+    <button type="submit" style="cursor:pointer;">
+        Logout
+    </button>
+</form>
                 <button class="formbtn" id="btn">Bookings</button>
                 <button class="formbtn1" id="btn">See Users</button>
                 <button class="formbtn2" id="btn">Send Mails</button>
@@ -478,13 +506,13 @@
             </div>
             <div class="" id="box1">
                 <img src="./Images/Adminimageback.jpg" alt="img">
-                <h1 class="text">Welcome Admin : <%=request.getAttribute("name")%>
+                <h1 class="text">Welcome Admin : <%=escapeHtml(session.getAttribute("AUTH_NAME"))%>
                 </h1>
-                <input type="hidden" name="inemail" value="<%=request.getParameter(" inemail") %>"></input>
+
                 <h2>For More Website Related Information Contact Us On : 7827836705 </h2>
             </div>
 
-            <% int pages=Integer.parseInt(request.getParameter("Page")); int total=7; if(pages==1) { pages--; } else {
+            <% int pages=safePage(request.getParameter("Page")); int total=7; if(pages==1) { pages--; } else {
                 pages=(pages-1)*total; } BookDataDao dao=new BookDataDao(); List<BookData> records =
                 dao.getRecords(pages, total);
                 %>
@@ -505,39 +533,39 @@
                             <% for(BookData u :records) { %>
                                 <tr class="Tabledata">
                                     <td>
-                                        <%= u.getDestination()%>
+                                        <%=escapeHtml(u.getDestination())%>
                                     </td>
                                     <td>
-                                        <%= u.getGuests()%>
+                                        <%=escapeHtml(u.getGuests())%>
                                     </td>
                                     <td>
-                                        <%= u.getPhone()%>
+                                        <%=escapeHtml(u.getPhone())%>
                                     </td>
                                     <td>
-                                        <%= u.getArrival()%>
+                                        <%=escapeHtml(u.getArrival())%>
                                     </td>
                                     <td>
-                                        <%= u.getLeaving()%>
+                                        <%=escapeHtml(u.getLeaving())%>
                                     </td>
                                     <td>
-                                        <%= u.getFrom()%>
+                                        <%=escapeHtml(u.getFrom())%>
                                     </td>
                                     <td>
-                                        <%= u.getBooking_Time() %>
+                                        <%=escapeHtml(u.getBooking_Time())%>
                                     </td>
                                 </tr>
                                 <% } %>
                         </table>
-                        <% /* String name1=(String)request.getAttribute("name"); */ int count=dao.countRecords(); int
+                        <% /* String name1=(String)session.getAttribute("AUTH_NAME"); */ int count=dao.countRecords(); int
                             pagess=count/total; int mod=count%total; int npages=0; if(mod==0) { npages=pagess; } else {
                             npages=pagess+1; } if(npages!=0) { for(int i=1;i<=npages;i++) { %>
-                            <a href='AdminProfile.jsp?Page=<%=i%>&inemail=<%=request.getParameter("inemail")%>'>Page
+                            <a href='AdminProfile.jsp?Page=<%=i%>'>Page
                                 <%=i%></a>
                             <% } } %>
                     </div>
                 </div>
 
-                <% int pg=Integer.parseInt(request.getParameter("Page")); int total1=8; if(pg==1) { pg--; } else {
+                <% int pg=safePage(request.getParameter("Page")); int total1=8; if(pg==1) { pg--; } else {
                     pg=(pg-1)*total1; } Datadao dao2=new Datadao(); List<Data> record = dao2.getRecords(pg, total1);
                     %>
 
@@ -550,29 +578,43 @@
                                     <th>Email</th>
                                     <th>Phone</th>
                                     <th>Address</th>
-                                    <th>Password</th>
+
                                     <th>update/Delete</th>
                                 </tr>
                                 <% for(Data u :record) { %>
                                     <tr class="Tabledata">
                                         <td>
-                                            <%= u.getName()%>
+                                            <%=escapeHtml(u.getName())%>
                                         </td>
                                         <td>
-                                            <%= u.getEmail()%>
+                                            <%=escapeHtml(u.getEmail())%>
                                         </td>
                                         <td>
-                                            <%= u.getPhone()%>
+                                            <%=escapeHtml(u.getPhone())%>
                                         </td>
                                         <td>
-                                            <%= u.getAddress()%>
+                                            <%=escapeHtml(u.getAddress())%>
                                         </td>
-                                        <td>
-                                            <%= u.getPassword()%>
-                                        </td>
-                                        <td><a
-                                                href='UpdateUser.jsp?name=<%=u.getName()%>&email=<%= u.getEmail()%>&phone=<%= u.getPhone()%>&address=<%= u.getAddress()%>&pass=<%= u.getPassword()%>'>Update</a><a
-                                                href='DeleteUser.jsp?email=<%=u.getEmail()%>'>Delete</a></td>
+
+                                        <td><form action="UpdateUserbyAdminServlet" method="post"
+      style="display:inline;">
+    <input type="hidden" name="email"
+           value="<%=escapeHtml(u.getEmail())%>">
+    <input type="hidden" name="csrfToken"
+           value="<%=escapeHtml(session.getAttribute("CSRF_TOKEN"))%>">
+    <button type="submit">Update</button>
+</form>
+
+<form action="UserManagementServlet" method="post"
+      style="display:inline;"
+      onsubmit="return confirm('Are you sure you want to delete this user?');">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="email"
+           value="<%=escapeHtml(u.getEmail())%>">
+    <input type="hidden" name="csrfToken"
+           value="<%=escapeHtml(session.getAttribute("CSRF_TOKEN"))%>">
+    <button type="submit">Delete</button>
+</form></td>
 
                                     </tr>
                                     <% } %>
@@ -580,7 +622,7 @@
                             <% int count1=dao2.countRecords(); int pagess1=count/total; int mod1=count%total; int
                                 npages1=0; if(mod==0) { npages1=pagess1; } else { npages1=pagess1+1; } if(npages1!=0) {
                                 for(int i=1;i<=npages1;i++) { %>
-                                <a href='AdminProfile.jsp?Page=<%=i%>&inemail=<%=request.getParameter("inemail")%>'>Page
+                                <a href='AdminProfile.jsp?Page=<%=i%>'>Page
                                     <%=i%></a>
                                 <% } } %>
 
@@ -591,7 +633,9 @@
                         <i class="fas fa-times" id="form-close2"></i>
                         <div class="container1">
                             <h2>Compose Email</h2>
-                            <form action="MailServlet" method="get">
+                            <form action="SendMailServlet" method="post">
+    <input type="hidden" name="csrfToken"
+           value="<%=escapeHtml(session.getAttribute("CSRF_TOKEN"))%>">
                                 <div class="form-group">
                                     <label for="to">To:</label>
                                     <input type="text" id="to" name="to" placeholder="Enter recipient's email address">
@@ -608,7 +652,7 @@
                             </form>
                         </div>
                     </div>
-                    
+
                     <div class="updateuser">
                         <i class="fas fa-times" id="form-close3"></i>
                         <form action="UpdateUserbyAdminServlet" method="post">
@@ -619,7 +663,7 @@
                             <button class="btn" type="submit">Next</button>
                         </form>
                     </div>
-                    
+
                     <div class="Searchuser">
                         <i class="fas fa-times" id="form-close4"></i>
                         <form action="SearchUserServlet" method="post">

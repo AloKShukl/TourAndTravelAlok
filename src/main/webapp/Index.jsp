@@ -66,8 +66,8 @@
 
     <!-- home section start  -->
 
-<section class="home" id="home">  
-    
+<section class="home" id="home">
+
     <div class="content">
         <h3>adventure is worthwhile</h3>
         <p>discover new places with us, adventure awaits</p>
@@ -111,34 +111,42 @@
             </div>
 
             <form action="BookServlet" method="post">
+    <%
+        if (session.getAttribute("CSRF_TOKEN") == null) {
+            session.setAttribute("CSRF_TOKEN",
+                java.util.UUID.randomUUID().toString());
+        }
+    %>
+    <input type="hidden" name="csrfToken"
+           value="<%=session.getAttribute("CSRF_TOKEN")%>">
                 <div class="inputbox">
                     <h3>Where to</h3>
-                    <input type="text" name="Destination" id="" placeholder="Place name">
+                    <input type="text" name="Destination" maxlength="150" required placeholder="Place name">
                 </div>
-                
+
                  <div class="inputbox">
                     <h3>Where From</h3>
-                    <input type="text" name="From" id="" placeholder="Place name">
+                    <input type="text" name="From" maxlength="150" required placeholder="Place name">
                 </div>
 
                 <div class="inputbox">
                     <h3>how many</h3>
-                    <input type="number" name="Guests" id="" placeholder="Number of guests">
+                    <input type="number" name="Guests" min="1" max="50" required placeholder="Number of guests">
                 </div>
-                
+
                  <div class="inputbox">
                     <h3>enter your</h3>
-                    <input type="number" name="Contact" id="" placeholder="Contact number">
+                    <input type="tel" name="Contact" pattern="[6-9][0-9]{9}" maxlength="10" required placeholder="Contact number">
                 </div>
 
                 <div class="inputbox">
                     <h3>arrivals</h3>
-                    <input type="date" name="Arrival">
+                    <input type="date" name="Arrival" required>
                 </div>
 
                 <div class="inputbox">
                     <h3>leaving</h3>
-                    <input type="date" name="Leaving">
+                    <input type="date" name="Leaving" required>
                 </div>
 
                 <div class="inputbox">
@@ -268,7 +276,7 @@
 
         </div>
 
-    </section>        
+    </section>
 
     <!-- packags section ends  -->
 
@@ -419,7 +427,7 @@
                         </div>
                     </div>
                 </div>
-    
+
             </div>
 
         </div>
@@ -447,7 +455,15 @@
             <div class="image">
                 <img src="Images/Contactimg.png" alt="">
             </div>
-            <form action="MailServlet" method="Get">
+            <form action="MailServlet" method="post">
+    <%
+        if (session.getAttribute("CSRF_TOKEN") == null) {
+            session.setAttribute("CSRF_TOKEN",
+                java.util.UUID.randomUUID().toString());
+        }
+    %>
+    <input type="hidden" name="csrfToken"
+           value="<%=session.getAttribute("CSRF_TOKEN")%>">
                 <div class="inputbox">
                     <input type="text" name="name" id="" placeholder="Enter your name">
                     <input type="email" name="to" id="" placeholder="Enter your Email address">
@@ -503,7 +519,7 @@
                 <a href="#">india</a>
                 <a href="#">USA</a>
                 <a href="#">Japan</a>
-    
+
             </div>
             <div class="box">
                 <h3>quick links</h3>
@@ -514,8 +530,8 @@
                 <a href="Gallery.jsp">Gallery</a>
                 <a href="#review">Review</a>
                 <a href="#contact us">contact us</a>
-                                
-                
+
+
             </div>
             <div class="box">
                 <h3>follow us</h3>
@@ -532,7 +548,7 @@
     </section>
 
     <!-- Footer Section End -->
- 
+
 
 
     <!-- custom js file link  -->
@@ -540,7 +556,7 @@
     <script>
    history.pushState(null,null,location.href);
    window.onpopstate=function(){
-	   history.go(0);
+       history.go(0);
    }
 </script>
 </body>

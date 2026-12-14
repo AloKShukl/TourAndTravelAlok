@@ -1,85 +1,100 @@
 package com.files.controller;
 
-import java.io.IOException;
-import java.io.PrintWriter;
+import com.files.entites.Data;
+import com.files.entites.Datadao;
+import com.files.service.OtpService;
 
-import javax.servlet.RequestDispatcher;
+import java.io.IOException;
+
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-import com.files.entites.Data;
-import com.files.entites.Datadao;
-
-/**
- * Servlet implementation class RegisterServlet
- */
 public class RegisterServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public RegisterServlet() {
-        super();
-        // TODO Auto-generated constructor stub
+
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setHeader("Cache-Control", "no-store");
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null) {
+            response.sendError(400,
+                "Registration session expired.");
+            return;
+        }
+
+        Data user;
+
+        synchronized (session) {
+
+            user = (Data) session.getAttribute(
+                "PENDING_REGISTRATION");
+
+            Long expiry = (Long) session.getAttribute(
+                "REGISTRATION_EXPIRY");
+
+            if (user == null || expiry == null
+                    || System.currentTimeMillis() >= expiry) {
+
+                session.removeAttribute("PENDING_REGISTRATION");
+                session.removeAttribute("REGISTRATION_EXPIRY");
+
+                OtpService.clearOtp(session, "REGISTER");
+
+                response.sendError(400,
+                    "Registration expired. Please register again.");
+                return;
+            }
+
+            String enteredOtp = request.getParameter("myotp");
+
+            boolean verified = OtpService.verifyOtp(
+                session,
+                "REGISTER",
+                user.getEmail(),
+                enteredOtp
+            );
+
+            if (!verified) {
+                response.sendError(400,
+                    "Invalid or expired OTP.");
+                return;
+            }
+
+            session.removeAttribute("PENDING_REGISTRATION");
+            session.removeAttribute("REGISTRATION_EXPIRY");
+        }
+
+        int status = new Datadao().insertRecord(user);
+
+        user.setPassword(null);
+
+        if (status == 1) {
+
+            request.changeSessionId();
+
+            response.setContentType(
+                "text/html;charset=UTF-8");
+
+            response.getWriter().print(
+                "<h2>Registration successful!</h2>"
+                + "<p>You can now login.</p>"
+                + "<a href='Index.jsp'>Go to Login</a>"
+            );
+
+        } else {
+
+            response.sendError(400,
+                "Unable to register. Please try again.");
+        }
     }
-
-	
-	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException 
-	{
-		response.setContentType("text/html");
-		PrintWriter pw = response.getWriter();
-		Data da = new Data();
-		
-		
-		da.setName(request.getParameter("name"));
-		da.setEmail(request.getParameter("email"));
-		da.setPhone(Long.parseLong(request.getParameter("phone")));
-		da.setAddress(request.getParameter("address"));
-		
-		String upass=request.getParameter("pass");
-		String upass1=request.getParameter("pass1");
-		
-		String otp=request.getParameter("otp");
-		String myotp=request.getParameter("myotp");
-		
-		System.out.println("otp : "+otp);
-		System.out.println("myotp : " +myotp);
-		
-		if(myotp.equals(otp))
-		{
-			pw.print("OTP verified!");
-		
-		if(upass.equals(upass1))
-		{
-			
-		da.setPassword(upass);
-		Datadao d1 = new Datadao();
-		int status=d1.insertRecord(da);
-		if(status==1)
-		{
-			pw.print("<h1> Updated Successfully! , you can now login </h1>");
-			RequestDispatcher rd = request.getRequestDispatcher("Index.jsp");
-			rd.include(request, response);
-		}
-		else
-		{
-			pw.print("<h1> Unable to Register Please try again! </h1>");
-			RequestDispatcher rd = request.getRequestDispatcher("Register.jsp");
-			rd.include(request, response);
-		}
-		}
-		else
-		{
-			pw.print("<h1> Password and repassword did't match </h1>");
-			RequestDispatcher rd = request.getRequestDispatcher("Register.jsp");
-			rd.include(request, response);
-		}
-		}
-		else
-			pw.print("Invalid OTP");
-	}
-
 }

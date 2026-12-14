@@ -1,7 +1,18 @@
+<%!
+    private String escapeHtml(Object value) {
+        if (value == null) return "";
+        return value.toString()
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
+    }
+%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ page errorPage="InvalidAccess.jsp" %>
-    
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -91,12 +102,12 @@
             box-shadow: 0rem 5rem 5rem rgba(0, 0, 0, 9);
         }
         .user img{
-        	object-fit:contain;
-        	 width: 37rem;
+            object-fit:contain;
+             width: 37rem;
             height: 37rem;
-           
+
             border-radius: 100%;
-           
+
             box-shadow: 0rem 5rem 5rem rgba(0, 0, 0, 9);
         }
 
@@ -152,7 +163,7 @@
                 height: 100vh;
             }
 
-           
+
         }
         @media (max-width:450px) {
             .user{
@@ -167,49 +178,55 @@
                 left: 2rem;
              }
         }
-       
+
     </style>
 </head>
 
 <body>
 <%
-		String name= (String)request.getAttribute("name");
-		if(name.isBlank())
-		{
-		}
-		else
-		{
-%> 
+        String name= (String)session.getAttribute("AUTH_NAME");
+        if(name.isBlank())
+        {
+        }
+        else
+        {
+%>
     <div class="container">
         <nav class="nav">
-            <h1><i class="fa fa-sign-out"></i><a href="Index.jsp">Logout</a></h1>
+            <h1><i class="fa fa-sign-out"></i><form action="LogoutServlet" method="post">
+    <input type="hidden" name="csrfToken"
+           value="<%=escapeHtml(session.getAttribute("CSRF_TOKEN"))%>">
+    <button type="submit" style="cursor:pointer;">
+        Logout
+    </button>
+</form></h1>
         </nav>
         <div class="Profile">
             <div class="img">
                 <img src="./Images/Profile Tour.jpg" alt="img">
             </div>
             <div class="user">
-                 <img src="./ProfileImages/<%=request.getAttribute("imageFileName")%>"alt="img">
-                <!--  <img src="./ProfileImages/DSC_0008.JPG"alt="img"> --> 
+                 <img src="ProfileImageServlet"alt="img">
+                <!--  <img src="./ProfileImages/DSC_0008.JPG"alt="img"> -->
             </div>
             <div class="welcome">
-                <h1>Welcome User : <%=request.getAttribute("name")%></h1>
-               	<h1><input type="hidden" name="email" value="<%=request.getParameter("inemail")%>"></h1>
-               	<% 
-               		String email=request.getParameter("inemail");
-               	%>
+                <h1>Welcome User : <%=escapeHtml(session.getAttribute("AUTH_NAME"))%></h1>
+                <h1><input type="hidden" name="email" value="<%=escapeHtml(session.getAttribute("AUTH_EMAIL"))%>"></h1>
+                <%
+                    String email=(String)session.getAttribute("AUTH_EMAIL");
+                %>
             </div>
-            <div class="btn"><a href="Changeprofile.jsp?email=<%=email%>">Change Profile</a></div>
+            <div class="btn"><a href="Changeprofile.jsp">Change Profile</a></div>
             <div class="btn"><a href="Forget.jsp">Change Password</a></div>
             <div class="btn"><a href="">Previous Trips</a></div>
-            <div class="btn"><a href="AboutUser.jsp?email=<%=email%>">About</a></div>
+            <div class="btn"><a href="AboutUser.jsp">About</a></div>
             <div class="btn"><a href="Gallery.jsp">Gallery</a></div>
             <div class="btn"><a href="">Contact Us</a></div>
         </div>
     </div>
-    	<% 
-		}
-	%>
+        <%
+        }
+    %>
 </body>
 
 </html>

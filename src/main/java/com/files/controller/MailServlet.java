@@ -1,81 +1,107 @@
 package com.files.controller;
 
+import com.files.service.EmailService;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Properties;
-
-import javax.mail.Authenticator;
-import javax.mail.MessagingException;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.mail.Message.RecipientType;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-/**
- * Servlet implementation class MailServlet
- */
 public class MailServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public MailServlet() {
-        super();
-        // TODO Auto-generated constructor stub
+
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+
+        request.setCharacterEncoding("UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null ||
+            session.getAttribute("CSRF_TOKEN") == null ||
+            !session.getAttribute("CSRF_TOKEN")
+                .equals(request.getParameter("csrfToken"))) {
+
+            response.sendError(403, "Invalid request.");
+            return;
+        }
+
+        String name = request.getParameter("name");
+        String email = request.getParameter("to");
+        String phone = request.getParameter("phone");
+        String subject = request.getParameter("sub");
+        String message = request.getParameter("message");
+
+        if (name == null || name.isBlank() ||
+            name.length() > 100 ||
+            email == null || email.length() > 150 ||
+            !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") ||
+            phone == null || !phone.matches("[0-9]{10}") ||
+            subject == null || subject.isBlank() ||
+            subject.length() > 150 ||
+            message == null || message.isBlank() ||
+            message.length() > 3000) {
+
+            response.sendError(400, "Invalid contact details.");
+            return;
+        }
+
+        String ownerEmail = System.getenv("CONTACT_EMAIL");
+
+        if (ownerEmail == null || ownerEmail.isBlank()) {
+            ownerEmail = System.getenv("BREVO_SENDER_EMAIL");
+        }
+
+        if (ownerEmail == null || ownerEmail.isBlank()) {
+            response.sendError(503, "Email service unavailable.");
+            return;
+        }
+
+        synchronized (session) {
+
+            Long lastSent =
+                (Long) session.getAttribute("CONTACT_LAST_SENT");
+
+            long now = System.currentTimeMillis();
+
+            if (lastSent != null && now - lastSent < 60000) {
+                response.sendError(429,
+                    "Please wait 60 seconds before sending again.");
+                return;
+            }
+
+            session.setAttribute("CONTACT_LAST_SENT", now);
+        }
+
+        String body =
+            "Name: " + name +
+            "\nEmail: " + email +
+            "\nPhone: " + phone +
+            "\nSubject: " + subject +
+            "\n\nMessage:\n" + message;
+
+        try {
+            EmailService.sendEmail(
+                ownerEmail,
+                "Tour and Travel - Contact Enquiry",
+                body
+            );
+
+            response.setContentType("text/html;charset=UTF-8");
+
+            response.getWriter().println(
+                "<h2>Message submitted successfully!</h2>" +
+                "<a href='Index.jsp'>Back to Home</a>"
+            );
+
+        } catch (IOException e) {
+            response.sendError(503,
+                "Unable to send message. Please try again later.");
+        }
     }
-
-	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException 
-	{
-		response.setContentType("text/html");
-		PrintWriter pw= response.getWriter();
-		
-		String from="aloksh00143@gmail.com";
-		String to=request.getParameter("to");
-		String sub=request.getParameter("sub");
-		String msg=request.getParameter("message");
-	
-		
-		Properties properties=System.getProperties();
-		
-		properties.put("mail.smtp.host","smtp.gmail.com");
-		properties.put("mail.smtp.port","465");
-		properties.put("mail.smtp.ssl.enable","true");
-		properties.put("mail.smtp.auth","true");
-		
-		Session session=Session.getInstance(properties,new Authenticator() 
-		{
-			@Override
-			protected PasswordAuthentication getPasswordAuthentication() 
-			{	
-				return new PasswordAuthentication("aloksh00143@gmail.com", "hwjdendmaxpyelzu");
-			}
-		});
-		
-		MimeMessage mm=new MimeMessage(session);
-		
-		try {
-		mm.setFrom(from);
-		mm.setRecipient(RecipientType.TO, new InternetAddress(to));
-		mm.setSubject(sub);
-		mm.setText(msg);
-		
-		Transport.send(mm);
-		System.out.println("Mail Sent");
-		
-		pw.print("Mail Sent Successfully!");
-		}
-		catch(MessagingException me)
-		{
-			me.printStackTrace();
-		}
-	
-	}
-
 }

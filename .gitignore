@@ -5,3 +5,19 @@ target/
 .classpath
 .project
 *.log
+
+# Local environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.sql
+*.bak
+
+# Operating system files
+.DS_Store
+desktop.ini
+
+# IDE files
+.idea/
+.vscode/
